@@ -7,10 +7,11 @@ A webhook receipt endpoint that stores the first delivery of each ID in [CefasDB
 With Docker and Compose running, from this project directory:
 
 ```sh
-docker compose up --build
+docker compose up -d --build --wait
+curl -fsS http://127.0.0.1:8082/readyz
 ```
 
-The application waits for CefasDB to pass `/readyz`. It listens on `127.0.0.1:8082`; set `APP_PORT` to change the host port. Stop with `docker compose down`; data remains in the named volume. `docker compose down -v` also deletes that data.
+The application waits for CefasDB to pass `/readyz`. The application's own `/readyz` returns HTTP 204 when the database is ready and HTTP 503 otherwise. It listens on `127.0.0.1:8082`; set `APP_PORT` to change the host port. Stop with `docker compose down`; data remains in the named volume. `docker compose down -v` also deletes that data.
 
 The database image uses the checksum-verified CefasDB v0.9.4 release binary (Linux amd64/arm64), persistent storage, and a durable single-node profile inspired by CefasDB's `deploy/docker-compose.yml`. The database is only available on the Compose network.
 

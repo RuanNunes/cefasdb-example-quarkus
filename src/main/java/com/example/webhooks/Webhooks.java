@@ -5,6 +5,7 @@ import io.quarkus.runtime.StartupEvent;
 import jakarta.enterprise.event.Observes;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.Consumes;
+import jakarta.ws.rs.GET;
 import jakarta.ws.rs.POST;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.Produces;
@@ -20,7 +21,7 @@ import java.time.Duration;
 import java.util.Map;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
 
-@Path("/webhooks")
+@Path("/")
 @Consumes(MediaType.APPLICATION_JSON)
 @Produces(MediaType.APPLICATION_JSON)
 public class Webhooks {
@@ -42,7 +43,29 @@ public class Webhooks {
         }
     }
 
+    @GET
+    @Path("/readyz")
+    public Response ready() {
+        var request = HttpRequest.newBuilder(endpoint.resolve("/readyz"))
+            .timeout(Duration.ofSeconds(3))
+            .GET()
+            .build();
+        try {
+            var response = client.send(request, HttpResponse.BodyHandlers.discarding());
+            if (response.statusCode() != 200) {
+                throw new WebApplicationException("CefasDB is not ready (HTTP " + response.statusCode() + ")", 503);
+            }
+            return Response.noContent().build();
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new WebApplicationException("CefasDB health check interrupted", e, 503);
+        } catch (IOException e) {
+            throw new WebApplicationException("CefasDB health check failed", e, 503);
+        }
+    }
+
     @POST
+    @Path("/webhooks")
     public Response receive(Receipt receipt) {
         if (receipt == null || receipt.id() == null || receipt.id().isBlank()
                 || receipt.type() == null || receipt.type().isBlank()) {

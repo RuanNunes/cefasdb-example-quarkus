@@ -24,6 +24,12 @@ services:
       QUARKUS_HTTP_HOST: 0.0.0.0
     ports:
       - "127.0.0.1:${APP_PORT:-8082}:8082"
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "--max-time", "4", "http://127.0.0.1:8082/readyz"]
+      interval: 5s
+      timeout: 5s
+      retries: 6
+      start_period: 15s
     depends_on:
       cefasdb:
         condition: service_healthy
