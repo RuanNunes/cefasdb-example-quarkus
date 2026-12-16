@@ -34,5 +34,20 @@ services:
       cefasdb:
         condition: service_healthy
 
+  k6:
+    image: grafana/k6:1.8.0
+    profiles: ["loadtest"]
+    command: ["run", "/scripts/scenario.js"]
+    environment:
+      BASE_URL: http://app:8082
+      LOAD_VUS: "${LOAD_VUS:-5}"
+      LOAD_DURATION: "${LOAD_DURATION:-30s}"
+      LOAD_P95_MS: "${LOAD_P95_MS:-500}"
+    volumes:
+      - ./loadtest:/scripts:ro
+    depends_on:
+      app:
+        condition: service_healthy
+
 volumes:
   cefasdb-data:
